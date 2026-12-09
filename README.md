@@ -1,6 +1,6 @@
-# Ploten: live report MCP for Power BI Desktop
+# Ploten: Power BI MCP server for report pages and visuals
 
-Claude Code or Codex edits the Power BI report you have open in Desktop.
+Claude Code or Codex creates and edits pages and visuals in the Power BI report you have open in Desktop.
 
 Ploten works in the report you have open, unlike file-based agents that edit the project files and wait for Desktop to reload them. You ask, and the change happens live on the canvas. Your unsaved work stays. Change something by hand, then ask your agent for the next step. You and your agent work in the same report.
 
