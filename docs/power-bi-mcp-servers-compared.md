@@ -1,0 +1,58 @@
+# Power BI MCP servers compared: which ones build report pages and visuals?
+
+We make Ploten, one of the tools on this page. Each row uses the tool's own page or repository, checked on December 22, 2026. The maintained version of this page: [Which Power BI MCP servers can build report pages and visuals?](https://ploten.dev/answers/power-bi-mcp-servers-for-report-visuals)
+
+Microsoft's Power BI Authoring MCP server changes the data model, not report pages. Pages and visuals are built in two ways. Microsoft's Power BI Report skill and open-source tools such as Horizun PBI MCP, pbi-cli and sulaiman013's powerbi-mcp change the report's files, so you save before and reload after. Ploten is a Power BI MCP server that creates and edits pages and visuals in the report you have open in Power BI Desktop, not in its files.
+
+## The routes, side by side
+
+| Route | What it changes | Where you see the change | Cost and licence |
+|---|---|---|---|
+| Microsoft's Power BI Authoring MCP server (its repository and npm package are named `powerbi-modeling-mcp`) | The data model. Not report pages. | In the open model | Microsoft states no price. Its npm package asks you to accept Microsoft's licence terms first. |
+| Microsoft's Power BI Report skill (Skills for Fabric) | Pages and visuals, in the PBIR files of a Power BI project | After Power BI Desktop reloads the files | Microsoft states no price. Skills for Fabric has an MIT licence. |
+| Open-source tools on GitHub | Pages and visuals, in the report's files | After Power BI Desktop reloads or opens the files | Each has its own licence: see the table below |
+| Ploten (ploten.dev), a Power BI MCP server | Creates and edits pages, visuals, layout, formatting and themes in the open report. Model changes go through Microsoft's engine. | On the canvas, as your agent works | Paid, free to try for 14 days |
+| Copilot in Power BI | Report pages in the open report. No styling or formatting changes. | In the open report | Needs a paid Fabric capacity (F2 or higher) or Power BI Premium capacity (P1 or higher) |
+
+## The tools by name, checked on December 22, 2026
+
+Microsoft's tools come first, then tools that work on pages in the open report, then tools that edit the report's files, then model tools. The tools that edit files are in alphabetical order. Ploten is our own tool. Each row uses the tool's own page or repository. "Files" means the tool edits the report's files: you save in Power BI Desktop before it starts, and Power BI Desktop reloads the files after.
+
+| Tool and maker | What it is, in its own words | Creates or changes report pages and visuals | Open report or files | Cost and licence, in its own words | Last change |
+|---|---|---|---|---|---|
+| Power BI Authoring MCP server, by Microsoft (repository and npm package: `powerbi-modeling-mcp`) | It "gives an AI agent the tools to create and change Power BI semantic models" | No. Microsoft's page: "It can't change other Power BI metadata, such as report pages" | The data model: open in Power BI Desktop, in project files, or in a Fabric workspace | No price stated. Its npm package asks you to accept Microsoft's licence terms first. | Repository: December 7, 2026 |
+| Power BI Report skill, by Microsoft (part of Skills for Fabric, in the powerbi-authoring plugin) | "a unified AI-agent skill for planning, designing, authoring, validating, and managing Power BI reports" | Yes: "pages, visuals, slicers, filters, bookmarks, formatting, and themes in PBIR" | Files: save before, reload after. "The PBIR files on disk are the source of truth for local authoring." | No price stated. Skills for Fabric "is licensed under the MIT License". | Skills for Fabric repository: December 20, 2026 |
+| Power BI Desktop Bridge, by Microsoft | Agents can "reload changes without restarting the app, take screenshots for validation, and more" | Not stated. Microsoft's page names reloading and screenshots. | The open report, to reload it and take screenshots | No price stated. A Power BI Desktop setting that "is on by default". | Microsoft Learn page: November 20, 2026 |
+| Ploten (ploten.dev), our own tool | "a Power BI MCP server that creates and edits report pages and visuals in Power BI Desktop" | Yes: pages, visuals, layout, formatting and themes | The open report. Ploten changes the open report, not its files, and your unsaved work stays. | Paid, free to try for 14 days. Not open source. | Version 1.1.9, December 18, 2026 |
+| Blueprint for Power BI, by Gurdas Satwani (gurdasss) | A VS Code extension: "Build Power BI report pages from YAML page specs and check them against your report guidelines, with four MCP tools for GitHub Copilot agent mode." | Yes, the page layout: "Create pages from a declarative spec" | Files: "Blueprint reads and writes files on disk." Its README names the Desktop Bridge for the reload. | VS Code Marketplace: "Free". MIT licence. | December 19, 2026 |
+| Horizun PBI MCP, by Horizun Group | "Local MCP server for Power BI Desktop and PBIP: DAX, TMDL, PBIR report pages, audits and PBIX to PBIP conversion." | Yes: "Create pages and visuals, clone templates, arrange layouts, apply themes" | The model in the running Power BI Desktop. Pages and visuals in the PBIR files, edited "while Desktop is safely closed". | "Community edition, free under Apache 2.0. A Pro edition is available through Horizun Suite". | December 10, 2026 |
+| pbi-cli, by Mina Saad | "Power BI CLI - semantic models (.NET TOM) and PBIR reports for token-efficient AI agent usage, built for Claude Code" | Yes. Its report layer "Reads and writes PBIR (Enhanced Report Format) JSON files directly." | The model in the running Power BI Desktop. The report in its files: save before, reload after. | Cost not stated. MIT licence; "bundled Microsoft DLLs are licensed separately". | December 22, 2026 |
+| pbix-mcp, by d0nk3yhm | "An MCP server for creating, reading, writing, and evaluating Power BI .pbix and .pbit files", with "no Power BI Desktop required" | Yes. It lists "Visual add/remove" as stable. | Files: `.pbix` and `.pbit` | Cost not stated. MIT licence. | November 20, 2026 |
+| Power BI MCP Designer (repository powerbi-mcp-designer), by dbru540 | "File-first MCP server for designing Power BI report visuals, pages and layouts" | Yes. Its server has tools that create pages and visuals. | Files: it "reads and edits local PBIR/TMDL files". | Cost not stated. MIT licence. | June 25, 2026 |
+| Power BI Unified MCP (repository powerbi-unified-mcp), by amritauji | "One MCP interface for AI-driven Power BI semantic-model engineering and PBIR/PBIP report authoring." | Yes. It can "create, rename, duplicate, and delete report pages" and "create, inspect, move, resize, retype, bind, and format supported visuals". | Files: report authoring "works on PBIR/PBIP projects on disk". Model changes go through Microsoft's modeling server. | Cost not stated. MIT licence. | August 22, 2026 |
+| powerbi-mcp, by sulaiman013 | "A Python MCP server that lets an AI agent query, change, build and check Power BI models and reports." | Yes. It can "build whole reports from one JSON spec". | Files: reports in PBIP files, then a reload through the Desktop Bridge, which "refuses to run over unsaved Desktop changes" unless you pass `force=true` | Cost not stated. MIT licence. | November 11, 2026 |
+| Report Kit for Power BI, by siamsadman | "Tell your AI assistant what you want to know. Get a finished Power BI report." A folder of guides and scripts that your agent reads. | Yes, whole reports | Files, in a PBIP project: "The AI works on a copy, so your original stays as it is." | "The kit is free". MIT licence. | December 15, 2026 |
+| Visuals MCP (repository powerbi-mcp-visuals-playbook), by vicente2121 | A repository that shares its `mcp__powerbi_visuals` server, "a local MCP server that exposes advanced PBIR report and visualization features over MCP". Its README is in Spanish. | Yes, pages and visuals in the PBIR files | Files. Its README says to save the report, close Power BI Desktop before the server edits, and open the `.pbip` again after. Its server docs also list "optional Desktop sync". | Not stated. No licence file. | July 22, 2026 |
+| Tabular Editor (tabulareditor.com), a model tool | "The professional workspace for Power BI semantic models." | Not stated | The data model. Tabular Editor 3: "Connect your AI directly to your open model". | "Tabular Editor 3 is commercially licensed on a subscription basis". "The free and open-source Tabular Editor 2" has an MIT licence. | Tabular Editor 2 repository: September 11, 2026 |
+
+## Which one fits
+
+- You only change measures and relationships: Microsoft's Authoring MCP server is enough.
+- You keep reports in git and review every change as a file diff: a file-based route fits that way of working. Save your own edits before the agent edits the files.
+- You build and restyle pages while you look at them, and you also move things by hand: Ploten works in the open report. It reads your unsaved changes, and Ctrl+Z takes back a page change your agent made.
+
+## When Ploten is not the fit
+
+Ploten needs Windows, Power BI Desktop (June 2026 or later) and a report saved as a Power BI project (PBIP). It works with Claude Code and Codex. Not Cursor or VS Code.
+
+## Sources
+
+Checked on December 22, 2026 against: [Power BI Authoring MCP server](https://learn.microsoft.com/en-us/power-bi/developer/mcp/power-bi-authoring-mcp), [Power BI Report skill](https://learn.microsoft.com/en-us/power-bi/developer/agentic/power-bi-report-skill-overview), [What is the Power BI Desktop Bridge?](https://learn.microsoft.com/en-us/power-bi/developer/agentic/power-bi-desktop-bridge-overview), [Edit PBIP files outside Power BI Desktop](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-external-editing), [Use Copilot in Power BI Desktop](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-power-bi-desktop) and [Create and edit Power BI reports with Copilot](https://learn.microsoft.com/en-us/power-bi/create-reports/copilot-create-reports) (Microsoft Learn); the [Power BI Authoring MCP server repository](https://github.com/microsoft/powerbi-modeling-mcp) and its [licence terms](https://github.com/microsoft/powerbi-modeling-mcp/blob/main/EULA.txt); [Skills for Fabric](https://github.com/microsoft/skills-for-fabric); and each tool's own page: [pbi-cli](https://github.com/MinaSaad1/pbi-cli), [powerbi-mcp](https://github.com/sulaiman013/powerbi-mcp), [pbix-mcp](https://github.com/d0nk3yhm/pbix-mcp), [Power BI MCP Designer](https://github.com/dbru540/powerbi-mcp-designer), [Power BI Unified MCP](https://github.com/amritauji/powerbi-unified-mcp), [Horizun PBI MCP](https://github.com/HorizunGroup/horizun-pbi-mcp), [powerbi-mcp-visuals-playbook](https://github.com/vicente2121/powerbi-mcp-visuals-playbook), [Blueprint for Power BI](https://marketplace.visualstudio.com/items?itemName=gurdasss.blueprint-pbi) and [its repository](https://github.com/gurdasss/blueprint), [Report Kit for Power BI](https://github.com/siamsadman/powerbi-report-kit), [Tabular Editor pricing](https://tabulareditor.com/pricing) and [Tabular Editor 2](https://github.com/TabularEditor/TabularEditor).
+
+## Start with Ploten
+
+Free to try for 14 days. [Install guide](https://ploten.dev/docs/install) · [What to ask](https://ploten.dev/docs/use)
+
+See also: [Create and edit report pages and visuals](report-authoring.md) · [Change the open report, with no save and reload](live-editing.md) · [Back to the README](../README.md)
+
+Ploten is independent and not affiliated with Microsoft. It is not related to Plotly.
