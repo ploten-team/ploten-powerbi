@@ -1,5 +1,7 @@
 # Ploten: Power BI MCP server for report pages and visuals
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ploten-team-ploten-powerbi-b48c49df/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ploten-team-ploten-powerbi-b48c49df)
+
 Ploten is a Power BI MCP server that creates and edits report pages and visuals in the report you have open in Power BI Desktop, with Claude Code or Codex.
 
 You ask in your own words, and the change happens live on the canvas as your agent works. Ploten changes the open report, not its files. Your unsaved work stays. You can move things by hand, then ask your agent for the next step.
