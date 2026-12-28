@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,19 +15,24 @@ const shim = path.join(root, "bin", "start.mjs");
 const source = readFileSync(shim, "utf8").replace(/\r\n/gu, "\n");
 const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"));
 
-const NOT_INSTALLED =
-  "Ploten is not installed on this PC. Install it from https://ploten.dev/install, then restart your agent.";
-const ALREADY_RUNS =
-  'Ploten already runs from its installed entry "ploten" in Claude Code, so this plugin copy is off and has no tools.';
+const LINES = {
+  win32: "Ploten is not installed on this PC. The install guide is https://ploten.dev/docs/install. Restart your agent after the install.",
+  darwin: "Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. The install guide is https://ploten.dev/docs/install.",
+  linux: "Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Start your agent in Windows itself, not in WSL, on the PC that has Power BI Desktop. The install guide is https://ploten.dev/docs/install.",
+};
+const NOT_INSTALLED = LINES.win32;
+const TOO_OLD =
+  "The Ploten on this PC is older than this plugin needs. The page https://ploten.dev/docs/install says how to update it. Restart your agent after the update.";
 
 function tempFolder() {
   return mkdtempSync(path.join(os.tmpdir(), "ploten-launcher-cell-"));
 }
 
-// A Ploten folder with a fake launcher. The fake echoes its first stdin line and two env values, writes a mark file,
-// and exits with code 7.
-function fakeInstall(folder = tempFolder()) {
+// A Ploten folder with a fake launcher. The fake echoes its first stdin line and some env values, writes a mark file,
+// and exits with code 7. `version`: what the installer's current.json names; null: no such file.
+function fakeInstall(folder = tempFolder(), version = "1.1.13") {
   mkdirSync(path.join(folder, "launcher"), { recursive: true });
+  if (version !== null) writeFileSync(path.join(folder, "current.json"), JSON.stringify({ version, previous: null }));
   const mark = path.join(folder, "started.mark");
   writeFileSync(
     path.join(folder, "launcher", "ploten-mcp.mjs"),
@@ -39,6 +44,7 @@ function fakeInstall(folder = tempFolder()) {
       'process.stdin.on("data", (chunk) => { text += chunk; });',
       'process.stdin.on("end", () => {',
       '  process.stdout.write(JSON.stringify({ echo: text.trim(), adapter: process.env.PBI_COMPANION_MODEL_ADAPTER ?? null }) + "\\n");',
+      `writeFileSync(${JSON.stringify(path.join(folder, "env.json"))}, JSON.stringify(process.env));`,
       "  process.exit(7);",
       "});",
     ].join("\n"),
@@ -46,26 +52,24 @@ function fakeInstall(folder = tempFolder()) {
   return { folder, mark };
 }
 
-function claudeSettings(servers) {
-  const folder = tempFolder();
-  writeFileSync(path.join(folder, ".claude.json"), JSON.stringify({ numStartups: 3, mcpServers: servers }));
-  return folder;
-}
-
 // Starts the launcher, writes the lines to its stdin, closes stdin, and returns the exit code and stdout lines.
-function run(env, lines) {
+// `platform`: the name that the child sees as its system, so one computer runs the cells of all three. Windows when a cell
+// names none: only there does Ploten start.
+function run(env, lines, platform = "win32", cwd) {
   return new Promise((resolve, reject) => {
     const home = tempFolder();
-    const child = spawn(process.execPath, [shim], {
+    const seen = `data:text/javascript,Object.defineProperty(process,"platform",{value:${JSON.stringify(platform)}})`;
+    const child = spawn(process.execPath, [...(platform ? ["--import", seen] : []), shim], {
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, ...env },
       stdio: ["pipe", "pipe", "pipe"],
+      cwd,
     });
     let out = "";
     let err = "";
     child.stdout.on("data", (chunk) => (out += chunk));
     child.stderr.on("data", (chunk) => (err += chunk));
     child.on("error", reject);
-    child.on("exit", (code) => resolve({ code, err, lines: out.split("\n").filter(Boolean).map((line) => JSON.parse(line)) }));
+    child.on("close", (code) => resolve({ code, err, lines: out.split("\n").filter(Boolean).map((line) => JSON.parse(line)) }));
     for (const line of lines) child.stdin.write(`${typeof line === "string" ? line : JSON.stringify(line)}\n`);
     child.stdin.end();
   });
@@ -90,35 +94,73 @@ test("1b. installed: an entry that sets the model value keeps its value", async 
   assert.deepEqual(result.lines, [{ echo: "x", adapter: "0" }]);
 });
 
-test("1c. installed, Claude Code plugin, no installed entry in Claude Code: hands over", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = claudeSettings({ other: { command: "node", args: [] } });
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, ["y"]);
-  assert.equal(result.code, 7);
-  assert.ok(existsSync(mark));
+const childEnv = (folder) => JSON.parse(readFileSync(path.join(folder, "env.json"), "utf8"));
+
+test("1c. installed: tells the program that the plugin started it, and which process started this file", async () => {
+  const { folder } = fakeInstall();
+  await run({ PLOTEN_LOCAL_STATE_DIR: folder }, ["y"]);
+  const { PLOTEN_STARTED_BY_PLUGIN, PLOTEN_PLUGIN_PARENT } = childEnv(folder);
+  assert.deepEqual([PLOTEN_STARTED_BY_PLUGIN, PLOTEN_PLUGIN_PARENT], ["1", String(process.pid)]);
 });
 
-test("1d. installed, not Claude Code (Codex), an installed Claude Code entry exists: hands over", async () => {
+test("1d. installed, and the agent has the installer's own entry too: starts Ploten, and reads no settings file of the agent", async () => {
   const { folder, mark } = fakeInstall();
-  const settings = claudeSettings({ ploten: { command: "node", args: ["x"] } });
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_CONFIG_DIR: settings }, ["z"]);
+  const settings = tempFolder();
+  writeFileSync(path.join(settings, ".claude.json"), JSON.stringify({ mcpServers: { ploten: { command: "node", args: ["x"] } } }));
+  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, ["z"]);
   assert.equal(result.code, 7);
   assert.ok(existsSync(mark));
+  assert.doesNotMatch(source, /\.claude|mcpServers|CLAUDE_/u);
 });
 
-test("2. not installed: answers with the install line, one tool, and ends when stdin ends", async () => {
+test("1e. installed: the install's network settings reach the program; a value that is set already stays; no other name does", async () => {
+  const { folder } = fakeInstall();
+  writeFileSync(path.join(folder, "network.json"), JSON.stringify({ NODE_USE_ENV_PROXY: "1", HTTPS_PROXY: "http://a:1", NO_PROXY: 5, NODE_USE_SYSTEM_CA: "1", NODE_OPTIONS: "--bad" }));
+  await run({ PLOTEN_LOCAL_STATE_DIR: folder, HTTPS_PROXY: "http://own:2" }, ["y"]);
+  const env = childEnv(folder);
+  assert.deepEqual([env.NODE_USE_ENV_PROXY, env.HTTPS_PROXY, env.NO_PROXY, env.NODE_USE_SYSTEM_CA, env.NODE_OPTIONS], ["1", "http://own:2", undefined, "1", undefined]);
+});
+
+for (const [version, starts] of [["1.1.12", false], ["1.0.99", false], ["0.9.0", false], ["1.1.13", true], ["1.1.13-rig.gabc", true], ["1.2.0", true], ["2.0.0", true], ["not a version", true], [null, true]]) {
+  test(`1f. installed ${version ?? "with no version file"}: ${starts ? "starts" : "an older one gives the update page, and is not started"}`, async () => {
+    const { folder, mark } = fakeInstall(tempFolder(), version);
+    const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder }, [initialize, list, call]);
+    assert.equal(existsSync(mark), starts);
+    if (starts) return;
+    const [init, tools, called] = result.lines;
+    assert.equal(init.result.instructions, TOO_OLD);
+    assert.deepEqual(tools.result.tools.map((tool) => tool.name), ["ploten_install_help"]);
+    assert.deepEqual(called.result, { content: [{ type: "text", text: TOO_OLD }] });
+  });
+}
+
+for (const [platform, line] of Object.entries(LINES)) test(`2. not installed, on ${platform}: answers with the line for that system, one tool, and ends when stdin ends`, async () => {
   const empty = tempFolder();
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: empty }, [initialize, initialized, list, call, "not json"]);
+  const other = { ...call, id: 4, params: { name: "pbi_live_inspect", arguments: {} } };
+  const result = await run({ PLOTEN_LOCAL_STATE_DIR: empty }, [initialize, initialized, list, call, other, "not json"], platform);
   assert.equal(result.code, 0);
-  const [init, tools, called, parseError] = result.lines;
-  assert.equal(result.lines.length, 4);
+  const [init, tools, called, unknown, parseError] = result.lines;
+  assert.equal(result.lines.length, 5);
   assert.equal(init.id, 1);
   assert.equal(init.result.protocolVersion, "2025-06-18");
   assert.equal(init.result.serverInfo.name, "ploten");
-  assert.equal(init.result.instructions, NOT_INSTALLED);
+  assert.equal(init.result.instructions, line);
   assert.deepEqual(tools.result.tools.map((tool) => tool.name), ["ploten_install_help"]);
-  assert.ok(tools.result.tools[0].description.startsWith(NOT_INSTALLED));
-  assert.deepEqual(called.result, { content: [{ type: "text", text: NOT_INSTALLED }], isError: true });
+  assert.equal(
+    tools.result.tools[0].description,
+    "Gives the address of the Ploten install guide. Use it when the user asks for Ploten and the tools pbi_live_inspect and pbi_live_edit_page are not in this session.",
+  );
+  assert.equal(tools.result.tools[0].title, "Ploten install help");
+  assert.deepEqual(tools.result.tools[0].annotations, {
+    title: "Ploten install help",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  });
+  // The help tool did its work: a normal answer. A tool that is not there: an error that still names the guide.
+  assert.deepEqual(called.result, { content: [{ type: "text", text: line }] });
+  assert.deepEqual(unknown.error, { code: -32602, message: `Unknown tool: pbi_live_inspect. ${line}` });
   assert.equal(parseError.error.code, -32700);
 });
 
@@ -127,56 +169,22 @@ test("2b. not installed, no Ploten folder variable: uses the home folder rule an
   assert.equal(result.lines[0].result.instructions, NOT_INSTALLED);
 });
 
-test("3. two entries in Claude Code: no tools, the 'already runs' line, the installed launcher is not started", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = claudeSettings({ ploten: { command: "node", args: ["C:/x/launcher/ploten-mcp.mjs"] } });
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, [initialize, list, call]);
+test("2c. the Ploten folder variable is not a full path: a launcher in the open project is not started", async () => {
+  const project = tempFolder();
+  const { mark } = fakeInstall(path.join(project, "p"));
+  const result = await run({ PLOTEN_LOCAL_STATE_DIR: "p" }, [initialize], undefined, project);
+  assert.equal(result.lines[0].result.instructions, NOT_INSTALLED);
+  assert.equal(existsSync(mark), false);
+});
+
+test("2d. not installed: each answer leaves before the process ends, also when the agent closes stdin at once", async () => {
+  const asks = Array.from({ length: 3000 }, (_, at) => ({ ...list, id: at + 1 }));
+  const result = await run({ PLOTEN_LOCAL_STATE_DIR: tempFolder() }, asks);
   assert.equal(result.code, 0);
-  const [init, tools, called] = result.lines;
-  assert.equal(init.result.instructions, ALREADY_RUNS);
-  assert.deepEqual(tools.result.tools, []);
-  assert.equal(called.result.content[0].text, ALREADY_RUNS);
-  assert.equal(existsSync(mark), false);
-});
-
-test("3b. Claude Code settings file that is not JSON: hands over (never leaves the user with no Ploten)", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = tempFolder();
-  writeFileSync(path.join(settings, ".claude.json"), "{ not json");
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, ["w"]);
-  assert.equal(result.code, 7);
-  assert.ok(existsSync(mark));
-});
-
-test("3c. two entries, Claude Code settings file starts with a byte order mark: still off", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = tempFolder();
-  writeFileSync(path.join(settings, ".claude.json"), `\uFEFF${JSON.stringify({ mcpServers: { ploten: { command: "node" } } })}`);
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, [initialize]);
-  assert.equal(result.lines[0].result.instructions, ALREADY_RUNS);
-  assert.equal(existsSync(mark), false);
-});
-
-test("3d. two entries in the older Claude Code settings file .config.json (it wins when it has text): off", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = claudeSettings({ other: { command: "node" } });
-  writeFileSync(path.join(settings, ".config.json"), JSON.stringify({ mcpServers: { ploten: { command: "node" } } }));
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, [initialize]);
-  assert.equal(result.lines[0].result.instructions, ALREADY_RUNS);
-  assert.equal(existsSync(mark), false);
-});
-
-test("3e. an empty older .config.json: .claude.json decides (no entry there: hands over)", async () => {
-  const { folder, mark } = fakeInstall();
-  const settings = claudeSettings({ other: { command: "node" } });
-  writeFileSync(path.join(settings, ".config.json"), "");
-  const result = await run({ PLOTEN_LOCAL_STATE_DIR: folder, CLAUDE_PLUGIN_ROOT: root, CLAUDE_CONFIG_DIR: settings }, ["v"]);
-  assert.equal(result.code, 7);
-  assert.ok(existsSync(mark));
+  assert.equal(result.lines.length, asks.length);
 });
 
 const onWindows = { skip: process.platform !== "win32" && "the Windows folder rule runs only on Windows" };
-
 test("W1. Windows: LOCALAPPDATA is a drive path: the launcher in <LOCALAPPDATA>\\Ploten starts", onWindows, async () => {
   const local = tempFolder();
   const { mark } = fakeInstall(path.join(local, "Ploten"));
@@ -210,6 +218,19 @@ test("W4. Windows: LOCALAPPDATA is a share path: the share is used, not the home
   assert.equal(existsSync(mark), false);
 });
 
+test("3f. not on Windows: a Ploten folder starts nothing, named by the variable or in the home folder; the line says why", async () => {
+  for (const platform of ["darwin", "linux"]) {
+    const home = tempFolder();
+    for (const { folder, mark } of [fakeInstall(), fakeInstall(path.join(home, ".ploten")), fakeInstall(path.join(home, "AppData", "Local", "Ploten"))]) {
+      for (const env of [{ PLOTEN_LOCAL_STATE_DIR: folder }, { HOME: home, USERPROFILE: home }]) {
+        const result = await run(env, [initialize], platform);
+        assert.equal(result.lines[0].result.instructions, LINES[platform]);
+        assert.equal(existsSync(mark), false);
+      }
+    }
+  }
+});
+
 test("4. no shell: one spawn, of this same Node, with shell off; no other way to start a program", () => {
   const code = source.replace(/^\s*\/\/.*$/gmu, "");
   assert.equal(code.match(/\bspawn\(/gu)?.length, 1);
@@ -223,7 +244,7 @@ test("5. no network: imports only child_process, fs, os and path; no network mod
   const imports = [...source.matchAll(/^import .* from "([^"]+)";$/gmu)].map((match) => match[1]);
   assert.deepEqual(imports, ["node:child_process", "node:fs", "node:os", "node:path"]);
   for (const banned of ["http", "https", "node:net", "node:tls", "dgram", "fetch(", "WebSocket", "require("]) {
-    const code = source.replace(/https:\/\/ploten\.dev\/install/gu, "");
+    const code = source.replace(/https:\/\/ploten\.dev\/docs\/install/gu, "");
     assert.equal(code.includes(banned), false, banned);
   }
 });
@@ -237,7 +258,7 @@ test("6. package: no install script, no dependency, one bin, only the launcher i
   assert.deepEqual(pkg.files, ["bin/start.mjs"]);
   assert.equal(pkg.license, "MIT");
   const version = source.match(/const VERSION = "([^"]+)";/u)[1];
-  for (const file of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "server.json"]) {
+  for (const file of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "claude-directory/.claude-plugin/plugin.json", "server.json"]) {
     assert.equal(readJson(file).version, pkg.version, file);
   }
   assert.equal(version, pkg.version);
@@ -263,4 +284,74 @@ test("8. plugin entries: the server is named ploten in both clients and starts t
   assert.deepEqual(claude.ploten, { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/bin/start.mjs"] });
   assert.deepEqual(codex.ploten, { command: "node", args: ["./bin/start.mjs"], cwd: "." });
   assert.equal(readJson(".codex-plugin/plugin.json").mcpServers, "./codex.mcp.json");
+});
+
+// The plugin folder claude-directory/ is read alone, so it holds its own copy of the launcher.
+const pluginFolder = path.join(root, "claude-directory");
+const readText = (file) => readFileSync(path.join(pluginFolder, file), "utf8");
+const pluginFiles = readdirSync(pluginFolder, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name !== ".DS_Store")
+  .map((entry) => path.relative(pluginFolder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+
+test("9. claude-directory: its launcher copy is the same file as bin/start.mjs, byte for byte", () => {
+  assert.ok(readFileSync(shim).equals(readFileSync(path.join(pluginFolder, "server", "start.mjs"))));
+});
+
+test("10. claude-directory: one server named ploten, started with node and a file inside the folder; no top-level bin folder", () => {
+  const { mcpServers } = JSON.parse(readText(".mcp.json"));
+  assert.deepEqual(mcpServers, { ploten: { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/server/start.mjs"] } });
+  assert.ok(pluginFiles.includes("server/start.mjs"));
+  // claude.ai and Cowork refuse a plugin that has a top-level bin folder.
+  assert.deepEqual(pluginFiles.filter((file) => file.startsWith("bin/")), []);
+});
+
+test("11. claude-directory: the author is Ploten, and the support and privacy links are https pages of ploten.dev", () => {
+  const plugin = JSON.parse(readText(".claude-plugin/plugin.json"));
+  assert.equal(plugin.name, "ploten");
+  assert.deepEqual(plugin.author, { name: "Ploten", email: "hello@ploten.dev", url: "https://ploten.dev" });
+  for (const key of ["supportUrl", "privacyPolicyUrl"]) assert.match(plugin[key] ?? "", /^https:\/\/ploten\.dev\/[a-z/]+$/u, key);
+});
+
+test("12. claude-directory: no text gives a command that installs, names the package address, a price or a badge", () => {
+  const texts = pluginFiles.filter((file) => /\.(?:md|json|mjs)$/u.test(file));
+  assert.ok(texts.length >= 5);
+  const banned = {
+    "a command that installs": /\bnpx\b|\bnpm (?:i|install|exec)\b|--token|\bcurl\b|\biwr\b|claude mcp add/iu,
+    "a command line as the way to install": /powershell|install line/iu,
+    // ploten.dev/install is the installer package for npx; the page for people is ploten.dev/docs/install.
+    "the package address": /ploten\.dev\/install\b/iu,
+    "a price": /[$\u20ac\u00a3]\s?\d/u,
+    "a badge": /\bverified\b|claude directory/iu,
+  };
+  for (const file of texts) {
+    for (const [what, pattern] of Object.entries(banned)) assert.doesNotMatch(readText(file), pattern, `${file}: ${what}`);
+  }
+});
+
+test("13. claude-directory: the README says first that the program is separate and that the plugin comes before it, and gives three example prompts or more", () => {
+  const readme = readText("README.md").replace(/\r\n/gu, "\n");
+  assert.match(readme.split("\n\n")[1], /^This plugin starts Ploten, a separate program on your Windows PC, .*Add this plugin first, then install Ploten/u);
+  const prompts = readme.split("## Example prompts\n")[1].split("\n## ")[0].match(/^- ".+"$/gmu) ?? [];
+  assert.ok(prompts.length >= 3, String(prompts.length));
+});
+
+test("13b. claude-directory: the README names each tool that Claude can get, and says that the edit tool deletes", () => {
+  const rows = new Map(readText("README.md").split("\n").flatMap((line) => (line.match(/^\| `(\w+)` \| (.+) \|$/u) ? [line.match(/^\| `(\w+)` \| (.+) \|$/u).slice(1)] : [])));
+  assert.deepEqual([...rows.keys()], ["pbi_live_inspect", "pbi_live_edit_page", "ploten_install_help"]);
+  assert.match(rows.get("pbi_live_edit_page"), /\bdeletes\b/u);
+});
+
+test("13c. claude-directory: no file names an install line or an installer option, so no agent is led to give itself a permission", () => {
+  const folder = path.join(root, "claude-directory");
+  const files = readdirSync(folder, { recursive: true }).map((name) => path.join(folder, name)).filter((file) => statSync(file).isFile());
+  assert.ok(files.length >= 5);
+  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /--allow-tools|--guides|npx/u, file);
+});
+
+test("14. claude-directory: the skill names a licence stop by the words that end each licence line of Ploten, gives the help page and no command", () => {
+  const skill = readText("skills/ploten-power-bi/SKILL.md");
+  const part = skill.split("## A licence stop\n")[1]?.split("\n## ")[0] ?? "";
+  assert.ok(part.includes('"Power BI and your report are not changed."'));
+  assert.ok(part.includes("https://ploten.dev/docs/help"));
+  assert.doesNotMatch(part, /terminal|licence key|\brun\b/iu);
 });

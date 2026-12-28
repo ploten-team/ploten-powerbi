@@ -10,7 +10,7 @@ Your agent stays in its own window. You type an ask there, and the page changes 
 |---|---|
 | Claude Code | Yes |
 | Claude desktop app, Code tab | Yes, in a session that runs on this PC (Local, not Cloud) |
-| Claude desktop app, Chat | No |
+| Claude desktop app, Chat | Not supported |
 | Codex CLI | Yes |
 | Codex app | Yes |
 | Cursor | Not yet |
@@ -76,4 +76,4 @@ Free to try for 14 days. [Install guide](https://ploten.dev/docs/install) · [Wh
 
 See also: [Create and edit report pages and visuals](report-authoring.md) · [Power BI MCP servers compared](power-bi-mcp-servers-compared.md) · [Back to the README](../README.md)
 
-Ploten is independent and not affiliated with Microsoft. It is not related to Plotly.
+Ploten is independent and not affiliated with Microsoft or Anthropic. It is not related to Plotly.

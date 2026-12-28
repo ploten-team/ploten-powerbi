@@ -2,7 +2,7 @@
 
 Ploten is a Power BI MCP server. With it, Claude Code or Codex creates and edits pages and visuals in the report you have open in Power BI Desktop.
 
-Ploten changes the open report, not its files. You see each change live on the canvas, and your unsaved work stays.
+Ploten's edits go to the open report, not to its files. You see each change live on the canvas, and your unsaved work stays.
 
 ## Supported areas
 
@@ -133,7 +133,7 @@ More about unsaved work and undo: [Change the open report, with no save and relo
 - Ctrl+Z does not take back a change to the data model, or the steps before it.
 - Power BI keeps a limited number of undo steps.
 - Deleting from the model, and renaming a column or a table, you do in Power BI Desktop.
-- Your agent asks before a model change you did not ask for.
+- Your agent can add a measure, a helper table or a month column that your request needs, and says so after. It asks before it changes something that is in your model, or adds a relationship.
 - Tested with Windows and Power BI Desktop in English. Other languages are not tested yet.
 - Your agent sends what it reads, data values and pictures of the page included, to its AI provider, and that provider's terms apply.
 
@@ -143,4 +143,4 @@ Free to try for 14 days. [Install guide](https://ploten.dev/docs/install) · [Wh
 
 See also: [Power BI MCP servers compared](power-bi-mcp-servers-compared.md) · [Back to the README](../README.md)
 
-Ploten is independent and not affiliated with Microsoft. It is not related to Plotly.
+Ploten is independent and not affiliated with Microsoft or Anthropic. It is not related to Plotly.

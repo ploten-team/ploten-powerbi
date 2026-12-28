@@ -2,7 +2,7 @@
 
 Ploten is a Power BI MCP server that creates and edits report pages and visuals in the report you have open in Power BI Desktop, with Claude Code or Codex.
 
-You ask in your own words, and the change happens live on the canvas as your agent works. Ploten changes the open report, not its files. Your unsaved work stays. You can move things by hand, then ask your agent for the next step.
+You ask in your own words, and the change happens live on the canvas as your agent works. Its edits go to the open report, not to its files. Your unsaved work stays. You can move things by hand, then ask your agent for the next step.
 
 Paid, free to try for 14 days. [Install guide](https://ploten.dev/docs/install) · [What to ask](https://ploten.dev/docs/use) · [ploten.dev](https://ploten.dev)
 
@@ -49,8 +49,8 @@ Paid, free to try for 14 days. [Install guide](https://ploten.dev/docs/install) 
 
 **Undo and saving**
 
-- Ctrl+Z takes back a page change your agent made, and your earlier edits stay. It does not take back a change to the data model.
-- Nothing is on disk until you save in Power BI Desktop. Ploten never saves for you.
+- Ctrl+Z takes back changes on a page, newest first, and your earlier edits stay. It cannot take back a change to the data model, or a step made before one.
+- Your report is not written to disk until you save in Power BI Desktop. Ploten never saves for you.
 
 The full list, with the limits: [Create and edit report pages and visuals](docs/report-authoring.md).
 
@@ -72,6 +72,7 @@ The full list, with the limits: [Create and edit report pages and visuals](docs/
 - Node.js 22 or later.
 - Claude Code, the Claude desktop app (its Code tab) or Codex, with your own account. Not Cursor or VS Code yet.
 - A report saved as a Power BI project (PBIP). A .pbix file: save it as a project first.
+- An administrator, once, on many PCs: Windows often locks the one Power BI setting that Ploten needs.
 
 Tested with Windows and Power BI Desktop in English. Other languages are not tested yet.
 
@@ -79,11 +80,12 @@ Ploten runs on your PC. It sends no report content, data or model to Ploten. You
 
 ## Install
 
-1. Start the free trial at [ploten.dev](https://ploten.dev).
-2. Follow the [install guide](https://ploten.dev/docs/install).
-3. Open your report's .pbip file in Power BI Desktop, and start your agent in the folder that holds it.
+1. Claude Code: add the plugin first, with the two lines below, and start Claude Code once. The installer then asks before it adds its guides, and it does not change Claude Code's permissions.
+2. Start the free trial at [ploten.dev](https://ploten.dev).
+3. Follow the [install guide](https://ploten.dev/docs/install).
+4. Open your report's .pbip file in Power BI Desktop, and start your agent in the folder that holds it.
 
-After step 2 you do not need the plugin in this repository. Add it if you found Ploten here and want your agent to show the install step, or if your team adds plugins from a marketplace.
+The plugin starts the Ploten that you installed. The installer can add an entry of its own that starts it too. One of the two is enough. With both, the installer's entry steps back in most chats. If you remove the plugin, the [help page](https://ploten.dev/docs/help#claude-plugin) says how to go on using Ploten.
 
 Claude Code:
 
@@ -91,6 +93,17 @@ Claude Code:
 /plugin marketplace add ploten-team/ploten-powerbi
 /plugin install ploten@ploten
 ```
+
+On Windows, Claude Code needs [Git for Windows](https://git-scm.com/downloads/win) to add the plugin from GitHub. Ploten itself does not need it.
+
+To update the plugin in Claude Code, update Ploten first, with the [install guide](https://ploten.dev/docs/install#update). Then run these two lines in a terminal, and start Claude Code again:
+
+```
+claude plugin marketplace update ploten
+claude plugin update ploten@ploten
+```
+
+Claude Code can then ask before it uses a Ploten tool. The [help page](https://ploten.dev/docs/help#claude-plugin) says what you can do about that.
 
 Codex:
 
@@ -109,7 +122,7 @@ codex plugin add ploten@ploten
 
 ## What this repository is
 
-This repository holds documents, a launcher of about 140 lines, and a plugin for Claude Code and Codex.
+This repository holds documents, a launcher of about 150 lines, and a plugin for Claude Code and Codex.
 It does not hold Ploten itself. Ploten is a separate, paid program that its installer puts on your PC.
 What the launcher does, and what it reads: [docs/launcher.md](docs/launcher.md).
 
@@ -117,6 +130,6 @@ What the launcher does, and what it reads: [docs/launcher.md](docs/launcher.md).
 
 The launcher in this repository: MIT, see [LICENSE](LICENSE). Ploten itself is not open source. Its terms: https://ploten.dev/terms
 
-Ploten is independent and not affiliated with Microsoft. It is not related to Plotly.
+Ploten is independent and not affiliated with Microsoft or Anthropic. It is not related to Plotly.
 
-Contact: hello@ploten.dev
+Contact, also for a security problem: hello@ploten.dev

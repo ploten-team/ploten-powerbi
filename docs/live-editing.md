@@ -21,7 +21,7 @@ This route gives you a file diff for every change.
 
 ## Way 2: through the open report
 
-Ploten works on the live canvas of the running Power BI Desktop. It changes the open report, not its files.
+Ploten works on the live canvas of the running Power BI Desktop. Its edits go to the open report, not to its files.
 
 - Your agent reads the report as it is now, your unsaved changes included. You do not save first.
 - You see each change on the canvas as your agent works. There is no reload.
@@ -53,7 +53,7 @@ Checked on December 18, 2026. Source: [Can AI build Power BI pages while I keep 
 - Ctrl+Z takes back your agent's page changes, newest first, and your earlier edits stay.
 - It is Power BI Desktop's own undo list, so it keeps a limited number of steps.
 - Ctrl+Z does not take back a change to the data model, or the steps before it.
-- Your agent asks before a model change you did not ask for.
+- Your agent can add a measure, a helper table or a month column that your request needs, and says so after. It asks before it changes something that is in your model, or adds a relationship.
 
 ## Common questions
 
@@ -61,7 +61,7 @@ Checked on December 18, 2026. Source: [Can AI build Power BI pages while I keep 
 
 **Can I edit while my agent works on an ask?** Make your change between asks. Your agent then reads the report as it is and goes on from there.
 
-**Does Ctrl+Z take back a new measure?** No. Ctrl+Z takes back page changes. A change to the data model stays.
+**Does Ctrl+Z take back a new measure?** No. Ctrl+Z takes back changes on a page. It cannot take back a change to the data model, or a step made before one.
 
 **When Power BI cannot draw a visual after a change, what happens?** The answer says so and tells you not to save.
 
@@ -78,4 +78,4 @@ Free to try for 14 days. [Install guide](https://ploten.dev/docs/install) · [Wh
 
 See also: [Create and edit report pages and visuals](report-authoring.md) · [Power BI MCP servers compared](power-bi-mcp-servers-compared.md) · [Back to the README](../README.md)
 
-Ploten is independent and not affiliated with Microsoft. It is not related to Plotly.
+Ploten is independent and not affiliated with Microsoft or Anthropic. It is not related to Plotly.
