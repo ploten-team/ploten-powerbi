@@ -1,49 +1,40 @@
 ---
 name: ploten-power-bi
-description: Use when the user wants Claude to build or change report pages, visuals, measures or themes in a Power BI report that is open in Power BI Desktop. Tells Claude how to check that Ploten is installed and, when it is not, which steps the user does to install it.
+description: Use when the user asks for Ploten, wants Ploten to work on the report that is open in Power BI Desktop, or asks why the Ploten tools are missing. Tells Claude how to see if Ploten is ready on this PC and, when it is not, which page to give the user.
 ---
 
 # Ploten for Power BI Desktop
 
-Ploten is an MCP server that lets Claude Code edit the Power BI report the user has open in Power BI Desktop. The changes appear on the canvas while Desktop stays open, so the user does not save, close or reload the report. Ploten runs on the user's Windows PC, next to Power BI Desktop.
+Ploten lets Claude Code edit the report the user has open in Power BI Desktop. The changes appear on the canvas while Desktop stays open. Ploten runs on the user's Windows PC, next to Power BI Desktop.
 
-This plugin holds no program. Ploten is a paid program. It is free to try for 14 days. The user installs it from ploten.dev.
+This plugin starts the Ploten that the user installed. Ploten is a separate, paid program, free to try for 14 days.
 
-## Step 1: check for the Ploten tools
+## Step 1: look for the Ploten tools
 
-Look at the tools in this session. In Claude Code, MCP tools show with a server prefix. If tools whose names end with `pbi_live_inspect` and `pbi_live_edit_page` are there, Ploten is installed: use those tools for the user's request and follow the guidance they return. This skill has nothing more to add.
+Look at the tools in this session. MCP tools show with a server prefix, so match the end of the name:
 
-If they are not there, go to step 2.
+- `pbi_live_inspect` and `pbi_live_edit_page` are there: Ploten is ready. Use them for the user's request. If an answer is a licence stop, go to "A licence stop".
+- Only `ploten_install_help` is there: Ploten is not installed on this PC, is too old for this plugin, or this session does not run on Windows. Go to step 2.
+- None of the three is there: search the tools by these names first. Still none: in chat, say that Ploten works in Claude Code on Windows. In Claude Code, the server did not start; Node.js 22 or later can be missing. Give the user the help page, https://ploten.dev/docs/help.
 
-## Step 2: check what Ploten needs
+## Step 2: give the user the install guide
 
-Ploten needs all of these. Ask the user only about the items you cannot see yourself:
+Call `ploten_install_help` and give the user its answer. It says which case this is, and it holds the install page: https://ploten.dev/docs/install
 
-- Windows 10 or 11, in English.
-- Power BI Desktop, June 2026 release or later, in English. Other languages are not tested yet.
+Name what Ploten needs, so that the user sees if it fits before they start:
+
+- Windows 10 or 11, with Power BI Desktop, June 2026 or later. On a Mac: Windows 11 in a virtual machine, with Power BI Desktop, Ploten and Claude Code inside it.
+- Claude Code started in Windows itself, not in WSL.
 - Node.js 22 or later.
-- The report saved as a Power BI project (a `.pbip` file). A `.pbix` report is saved as a project first, in Power BI Desktop.
-- An administrator on the PC, one time, for a Power BI setting. The install asks for it. With no administrator, the route is the notes for IT: https://ploten.dev/it-note
+- The report saved as a Power BI project (a `.pbip` file).
+- On many PCs an administrator, once: Windows often locks the one Power BI setting that Ploten needs. A user who is no administrator gives their IT team this page: https://ploten.dev/it-note
 
-If one is missing, tell the user which one, and stop there.
+The user does the install, on that page. Do not run an install command for them. If other tools in this session can do the request, tell the user and let them choose.
 
-## Step 3: give the user the install steps
+## A licence stop
 
-The user must close every Claude Code window, this one too, before the install line runs. So give ALL the steps in one answer, and tell the user to keep them, or the install guide page, open.
+When a Ploten tool answers that Ploten is not activated or that the subscription is not active, its answer ends "Power BI and your report are not changed." Give the user that answer and the help page, https://ploten.dev/docs/help. Then stop. Send the request again after the user says that they did the step.
 
-Give them as a short numbered list:
+## Licence of these files
 
-1. Start the 14-day free trial at https://ploten.dev. The install line, with the user's own key in it, shows on the page after checkout and in the key email.
-2. Close every Claude Code window, this one too. If the Claude desktop app is open, the install asks before it closes it.
-3. Run the install line in PowerShell, as the install guide says: https://ploten.dev/docs/install. Answer its questions.
-4. Restart Power BI Desktop. Open the report's `.pbip` file, and start Claude Code in the folder that holds it.
-5. In Claude Code, type `/mcp` and look for `ploten` in the list.
-
-The install line holds the user's licence key. Do not ask the user to paste the line or the key into the chat, and do not run the line for them.
-
-## What not to say
-
-- Do not state a price. Say "free to try for 14 days".
-- Do not say Ploten works on macOS or with Power BI Service in the browser. It works with Power BI Desktop on Windows.
-- Do not call Ploten open source. The MIT licence covers this plugin's own files only.
-- Do not promise a feature that the installed tools do not show. After the install, the tools describe what they can do.
+The MIT licence covers this plugin's files. Ploten itself is a paid program and not open source.
