@@ -8,7 +8,7 @@ This repository holds a launcher of about 150 lines, not Ploten itself. Ploten i
 
 The launcher is [`bin/start.mjs`](../bin/start.mjs). The plugin folder [`claude-directory/`](../claude-directory/README.md) holds the same file as `server/start.mjs`. When your agent starts it, it does one of three things:
 
-1. Ploten is not installed. The launcher answers your agent with one line: "Ploten is not installed on this PC. The install guide is https://ploten.dev/docs/install. Restart your agent after the install." It gives one tool that returns the same line. On macOS and Linux the launcher always answers with a line that says that Ploten runs only on Windows, and starts nothing.
+1. Ploten is not installed. The launcher answers your agent with one line: "Ploten edits the report that is open in Power BI Desktop. Ploten is not installed on this PC. It is a separate, paid program for Windows, free to try for 14 days. The install guide is https://ploten.dev/docs/install. Restart your agent after the install." It gives one tool that returns the same line. On macOS and Linux the launcher always answers with a line that says that Ploten runs only on Windows, and starts nothing.
 2. An older Ploten is installed (before 1.1.13). The launcher starts nothing, and its line gives the page that explains the update.
 3. Ploten is installed. The launcher starts `%LOCALAPPDATA%\Ploten\launcher\ploten-mcp.mjs` with the same Node, with no shell, and passes stdin and stdout through. That file is the installer's own launcher. It starts the Ploten version that the installer set.
 
@@ -24,13 +24,12 @@ The launcher tells the program that the plugin started it (`PLOTEN_STARTED_BY_PL
 
 ## The install path
 
-In Claude Code, add the plugin first and start Claude Code once: the installer then asks before it adds its guides, and it does not change Claude Code's permissions.
-
 1. Start the free trial at [ploten.dev](https://ploten.dev). The install line with your key is on the page after checkout and in the key email.
 2. Follow the [install guide](https://ploten.dev/docs/install): run the install line in PowerShell, answer its questions, then restart Power BI Desktop and your agent. The installer also asks to turn on the Power BI setting. On many PCs Windows locks that setting, and an administrator approves it once.
-3. Open your report's .pbip file in Power BI Desktop, and start your agent in the folder that holds it.
+3. Add the plugin, with the commands in the [README](../README.md#install).
+4. Open your report's .pbip file in Power BI Desktop, and start your agent in the folder that holds it.
 
-The plugin starts the Ploten that you installed. The installer can add an entry of its own that starts it too. One of the two is enough. With both, the installer's entry steps back in most chats. If you remove the plugin, the [help page](https://ploten.dev/docs/help#claude-plugin) says how to go on using Ploten. The plugin commands are in the [README](../README.md#install).
+The plugin starts the Ploten that you installed. The installer can add an entry of its own that starts it too. One of the two is enough. With both, the installer's entry steps back in most chats. If you remove the plugin, the [help page](https://ploten.dev/docs/help#claude-plugin) says how to go on using Ploten.
 
 ## npm
 
@@ -40,7 +39,7 @@ The npm package and the MCP Registry entry show the launcher's version, not Plot
 
 ## For reviewers
 
-Mail hello@ploten.dev for a test key, a sample report and a one-page guide. The whole path: the plugin, a key, the install line on a Windows PC with Power BI Desktop, a restart, then a request to the agent in the folder of a .pbip report. The launcher in this repository starts the installed program. It never holds that program.
+Mail hello@ploten.dev for a test key, a sample report and a one-page guide. The whole path: a key, the install line on a Windows PC with Power BI Desktop, the plugin, a restart, then a request to the agent in the folder of a .pbip report. The launcher in this repository starts the installed program. It never holds that program.
 
 More on what the installer puts on a PC, the one Power BI setting, and the addresses Ploten connects to: [notes for IT](https://ploten.dev/it-note).
 

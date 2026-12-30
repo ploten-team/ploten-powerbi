@@ -1,6 +1,6 @@
 ---
 name: ploten-power-bi
-description: Use when the user asks for Ploten, wants Ploten to work on the report that is open in Power BI Desktop, or asks why the Ploten tools are missing. Tells Claude how to see if Ploten is ready on this PC and, when it is not, which page to give the user.
+description: Helps Claude Code use Ploten in the Power BI report you have open. Use when the user asks for Ploten, wants it to work on the open report, or asks why its tools are missing.
 ---
 
 # Ploten for Power BI Desktop
@@ -11,15 +11,21 @@ This plugin starts the Ploten that the user installed. Ploten is a separate, pai
 
 ## Step 1: look for the Ploten tools
 
+In a Cowork session, first tell the user that Ploten does not support Cowork, also when its tools show there, and that it works in Claude Code on a Windows PC. Use its tools in Cowork only when the user says so.
+
 Look at the tools in this session. MCP tools show with a server prefix, so match the end of the name:
 
 - `pbi_live_inspect` and `pbi_live_edit_page` are there: Ploten is ready. Use them for the user's request. If an answer is a licence stop, go to "A licence stop".
 - Only `ploten_install_help` is there: Ploten is not installed on this PC, is too old for this plugin, or this session does not run on Windows. Go to step 2.
-- None of the three is there: search the tools by these names first. Still none: in chat, say that Ploten works in Claude Code on Windows. In Claude Code, the server did not start; Node.js 22 or later can be missing. Give the user the help page, https://ploten.dev/docs/help.
+- None of the three is there: search the tools by these names first. Still none:
+  - In chat or in Cowork: say that Ploten is a separate, paid program for Windows, free to try for 14 days, and that it works in Claude Code there. Give the user the install guide, https://ploten.dev/docs/install.
+  - In Claude Code: the server did not start; Node.js 22 or later can be missing. Give the user the help page, https://ploten.dev/docs/help.
 
 ## Step 2: give the user the install guide
 
 Call `ploten_install_help` and give the user its answer. It says which case this is, and it holds the install page: https://ploten.dev/docs/install
+
+When Ploten is not installed and that answer did not say what it is, say it: a separate, paid program for Windows, free to try for 14 days.
 
 Name what Ploten needs, so that the user sees if it fits before they start:
 

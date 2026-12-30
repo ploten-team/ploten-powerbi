@@ -80,9 +80,9 @@ Ploten runs on your PC. It sends no report content, data or model to Ploten. You
 
 ## Install
 
-1. Claude Code: add the plugin first, with the two lines below, and start Claude Code once. The installer then asks before it adds its guides, and it does not change Claude Code's permissions.
-2. Start the free trial at [ploten.dev](https://ploten.dev).
-3. Follow the [install guide](https://ploten.dev/docs/install).
+1. Start the free trial at [ploten.dev](https://ploten.dev).
+2. Install Ploten with the [install guide](https://ploten.dev/docs/install). The installer adds an entry of its own to Claude Code, and it asks before it adds its guides, a permission rule for its tools and a note in Claude's instructions.
+3. Claude Code: add the plugin with the two lines below, and start Claude Code again.
 4. Open your report's .pbip file in Power BI Desktop, and start your agent in the folder that holds it.
 
 The plugin starts the Ploten that you installed. The installer can add an entry of its own that starts it too. One of the two is enough. With both, the installer's entry steps back in most chats. If you remove the plugin, the [help page](https://ploten.dev/docs/help#claude-plugin) says how to go on using Ploten.

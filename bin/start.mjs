@@ -16,16 +16,16 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const SERVER_NAME = "ploten";
 const GUIDE = "The install guide is https://ploten.dev/docs/install.";
 const NOT_ON_WINDOWS = {
-  darwin: `Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. ${GUIDE}`,
-  linux: `Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Start your agent in Windows itself, not in WSL, on the PC that has Power BI Desktop. ${GUIDE}`,
+  darwin: `Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. Ploten is a separate, paid program, free to try for 14 days. ${GUIDE}`,
+  linux: `Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Use Claude Code or Codex on the Windows PC that has Power BI Desktop: start it in Windows itself, not in WSL. Ploten does not support Cowork or cloud sessions. Ploten is a separate, paid program, free to try for 14 days. ${GUIDE}`,
 };
 const NOT_INSTALLED =
   NOT_ON_WINDOWS[process.platform] ??
-  `Ploten is not installed on this PC. ${GUIDE} Restart your agent after the install.`;
+  `Ploten edits the report that is open in Power BI Desktop. Ploten is not installed on this PC. It is a separate, paid program for Windows, free to try for 14 days. ${GUIDE} Restart your agent after the install.`;
 // The first Ploten version whose own entry steps back for this plugin. With an older one each tool would be there twice.
 const FIRST_VERSION = [1, 1, 13];
 const TOO_OLD =

@@ -16,9 +16,9 @@ const source = readFileSync(shim, "utf8").replace(/\r\n/gu, "\n");
 const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"));
 
 const LINES = {
-  win32: "Ploten is not installed on this PC. The install guide is https://ploten.dev/docs/install. Restart your agent after the install.",
-  darwin: "Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. The install guide is https://ploten.dev/docs/install.",
-  linux: "Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Start your agent in Windows itself, not in WSL, on the PC that has Power BI Desktop. The install guide is https://ploten.dev/docs/install.",
+  win32: "Ploten edits the report that is open in Power BI Desktop. Ploten is not installed on this PC. It is a separate, paid program for Windows, free to try for 14 days. The install guide is https://ploten.dev/docs/install. Restart your agent after the install.",
+  darwin: "Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. Ploten is a separate, paid program, free to try for 14 days. The install guide is https://ploten.dev/docs/install.",
+  linux: "Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Use Claude Code or Codex on the Windows PC that has Power BI Desktop: start it in Windows itself, not in WSL. Ploten does not support Cowork or cloud sessions. Ploten is a separate, paid program, free to try for 14 days. The install guide is https://ploten.dev/docs/install.",
 };
 const NOT_INSTALLED = LINES.win32;
 const TOO_OLD =
@@ -305,11 +305,11 @@ test("10. claude-directory: one server named ploten, started with node and a fil
   assert.deepEqual(pluginFiles.filter((file) => file.startsWith("bin/")), []);
 });
 
-test("11. claude-directory: the author is Ploten, and the support and privacy links are https pages of ploten.dev", () => {
+test("11. claude-directory: the author is Ploten, and the documentation, support, privacy and terms links are https pages of ploten.dev", () => {
   const plugin = JSON.parse(readText(".claude-plugin/plugin.json"));
   assert.equal(plugin.name, "ploten");
   assert.deepEqual(plugin.author, { name: "Ploten", email: "hello@ploten.dev", url: "https://ploten.dev" });
-  for (const key of ["supportUrl", "privacyPolicyUrl"]) assert.match(plugin[key] ?? "", /^https:\/\/ploten\.dev\/[a-z/]+$/u, key);
+  for (const key of ["documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"]) assert.match(plugin[key] ?? "", /^https:\/\/ploten\.dev\/[a-z/]+$/u, key);
 });
 
 test("12. claude-directory: no text gives a command that installs, names the package address, a price or a badge", () => {
@@ -328,9 +328,14 @@ test("12. claude-directory: no text gives a command that installs, names the pac
   }
 });
 
-test("13. claude-directory: the README says first that the program is separate and that the plugin comes before it, and gives three example prompts or more", () => {
+test("13. claude-directory: the README says first that the program is separate and that it comes before the plugin, and gives three example prompts or more", () => {
   const readme = readText("README.md").replace(/\r\n/gu, "\n");
-  assert.match(readme.split("\n\n")[1], /^This plugin starts Ploten, a separate program on your Windows PC, .*Add this plugin first, then install Ploten/u);
+  assert.match(readme.split("\n\n")[1], /^This plugin starts Ploten, a separate program on your Windows PC, .*Install Ploten first, .*, then add this plugin\./u);
+  const steps = readme.split("These are the steps, and you start each one:\n\n")[1].split("\n\n")[0].split("\n");
+  assert.equal(steps.length, 4);
+  assert.match(steps[0], /^1\. .*install Ploten/u);
+  assert.match(steps[1], /^2\. Add this plugin/u);
+  assert.match(readme, /\*\*You added this plugin first\?\*\* .*Then do step 1, and go on with step 3\./u);
   const prompts = readme.split("## Example prompts\n")[1].split("\n## ")[0].match(/^- ".+"$/gmu) ?? [];
   assert.ok(prompts.length >= 3, String(prompts.length));
 });
@@ -354,4 +359,38 @@ test("14. claude-directory: the skill names a licence stop by the words that end
   assert.ok(part.includes('"Power BI and your report are not changed."'));
   assert.ok(part.includes("https://ploten.dev/docs/help"));
   assert.doesNotMatch(part, /terminal|licence key|\brun\b/iu);
+});
+
+test("15. somebody without Ploten reads at once: a separate program, for Windows, paid after a free trial", () => {
+  const skill = readText("skills/ploten-power-bi/SKILL.md");
+  const top = readText("README.md").split("\n## ")[0];
+  const step = skill.split("## Step 2: give the user the install guide\n")[1]?.split("\n## ")[0] ?? "";
+  const chat = skill.split("\n").find((line) => line.startsWith("  - In chat or in Cowork:")) ?? "";
+  for (const [where, text] of Object.entries({ ...LINES, "the README's top": top, "the skill's step 2": step, "the skill in chat": chat })) {
+    for (const fact of [/\bseparate\b/u, /\bWindows\b/u, /\bpaid\b/u, /[Ff]ree to try for 14 days/u]) assert.match(text, fact, `${where}: ${fact}`);
+  }
+});
+
+test("15b. each line that stands for a missing Ploten says first what Ploten does, so Claude can join it to a plain ask with no word Ploten", () => {
+  for (const [system, text] of Object.entries(LINES)) assert.ok(text.startsWith("Ploten edits the report that is open in Power BI Desktop. "), system);
+});
+
+test("16. claude-directory: the logo is a PNG with no transparent part, so its own background shows on a light and on a dark page", () => {
+  const png = readFileSync(path.join(pluginFolder, ".claude-plugin", "icon.png"));
+  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+  // Byte 25 of a PNG is its colour type: 2 = colours with no alpha channel.
+  assert.equal(png[25], 2);
+  assert.equal(png.includes("tRNS"), false);
+});
+
+test("17. docs: the page on the start file quotes the line that it really answers", () => {
+  assert.ok(readFileSync(path.join(root, "docs", "launcher.md"), "utf8").includes(NOT_INSTALLED));
+});
+
+test("18. claude-directory: plugin.json names the one internet address of Ploten, and the README says the same and names Microsoft's programs beside it", () => {
+  const hosts = JSON.parse(readText(".claude-plugin/plugin.json")).network.hosts;
+  assert.deepEqual(hosts, ["pass.ploten.dev"]);
+  const line = readText("README.md").split("\n").find((one) => one.startsWith("- **Internet addresses.**")) ?? "";
+  for (const host of hosts) assert.ok(line.includes(`\`${host}\``), host);
+  assert.match(line, /Microsoft's modeling engine and Power BI Desktop/u);
 });

@@ -1,16 +1,21 @@
 {
   "name": "ploten",
-  "version": "1.1.0",
-  "description": "Ploten is a report MCP server for Power BI Desktop. Claude Code edits the report you have open, live, with no save and no reload. This plugin starts the Ploten that you installed on your Windows PC.",
+  "version": "1.1.1",
+  "description": "Work alongside Claude Code in the Power BI report you have open. Ask for a page or a chart and Ploten adds it in Power BI Desktop. Drag things where you want them, then ask Claude to carry on. It sees your changes, saved or not.",
   "author": {
     "name": "Ploten",
     "email": "hello@ploten.dev",
     "url": "https://ploten.dev"
   },
   "homepage": "https://ploten.dev",
+  "documentationUrl": "https://ploten.dev/docs",
   "supportUrl": "https://ploten.dev/docs/help",
   "privacyPolicyUrl": "https://ploten.dev/privacy",
+  "termsOfServiceUrl": "https://ploten.dev/terms",
   "repository": "https://github.com/ploten-team/ploten-powerbi",
   "license": "MIT",
-  "keywords": ["power-bi", "powerbi", "dax", "pbip", "report", "windows"]
+  "keywords": ["power-bi", "powerbi", "dax", "pbip", "report", "windows"],
+  "network": {
+    "hosts": ["pass.ploten.dev"]
+  }
 }

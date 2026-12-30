@@ -1,6 +1,6 @@
 # Ploten: the live report MCP server for Power BI Desktop
 
-This plugin starts Ploten, a separate program on your Windows PC, and does not contain it. Add this plugin first, then install Ploten with the [install guide](https://ploten.dev/docs/install). When the installer finds this plugin, it asks before it adds its guides, it does not change Claude Code's permissions, and it adds no note to Claude's instructions.
+This plugin starts Ploten, a separate program on your Windows PC, and does not contain it. Install Ploten first, with the [install guide](https://ploten.dev/docs/install), then add this plugin. The installer adds an entry of its own to Claude Code. It asks before it adds its guides, a permission rule for its tools and a note in Claude's instructions.
 
 With Ploten, Claude Code edits the Power BI report you have open in Power BI Desktop. Each change shows on the canvas while Desktop stays open, so you do not save, close or reload the report. Its edits go to the open report, not to its files. Your unsaved work stays.
 
@@ -36,10 +36,12 @@ You need:
 
 These are the steps, and you start each one:
 
-1. Add this plugin to Claude Code, and start Claude Code once.
-2. Start the free trial at [ploten.dev](https://ploten.dev). Your licence key comes by mail.
-3. When `/mcp` in Claude Code shows this plugin's server, close Claude Code and install Ploten with the [install guide](https://ploten.dev/docs/install). If it does not show, type `/reload-plugins`, or start Claude Code again.
-4. Restart Power BI Desktop and Claude Code. Open your report, and start Claude Code in the folder that holds it.
+1. Start the free trial at [ploten.dev](https://ploten.dev). Your licence key comes by mail. Then install Ploten with the [install guide](https://ploten.dev/docs/install).
+2. Add this plugin with "Add to Claude" on its page. It is saved to your Claude account, and Claude Code gets it at its next start. This needs Claude Code 2.1.273 or later, signed in with that account. When Claude Code signs in with an API key or a token, the plugin does not come. You can use Ploten without it, because the installer adds its own entry to Claude Code: do step 3 and leave out step 4.
+3. Restart Power BI Desktop and Claude Code. Open your report, and start Claude Code in the folder that holds it.
+4. Look in Claude Code: `/mcp` shows this plugin's server. The plugin can come a moment after the start: if it does not show, type `/reload-plugins`, or start Claude Code again. If it still does not show, run `/login` once more, start Claude Code again and look again. The installer's own entry, `ploten`, can show there too. At the start of a chat, both can give the two tools. Both work. Claude Code can ask before it uses this plugin's tools, also after your yes in the install: the installer's permission rule covers its own entry only. The [help page](https://ploten.dev/docs/help#claude-plugin) says what you can do about that.
+
+**You added this plugin first?** Start Claude Code, and close it when `/mcp` shows this plugin's server. Then do step 1, and go on with step 3. If the server does not show, do step 1 all the same.
 
 This plugin does none of the other steps for you.
 
@@ -61,7 +63,7 @@ Ploten gets the same environment variables as this start file, as each program d
 
 | The installer adds | It finds this plugin | It does not find it |
 |---|---|---|
-| An entry that starts the same program as this plugin's server | No, except when you keep Ploten in a folder that `PLOTEN_LOCAL_STATE_DIR` names | Yes. Your own entry with the name `ploten` is replaced only after you say yes |
+| An entry that starts the same program as this plugin's server | It can add one. In most chats that entry gives no tools while this plugin runs | Yes. Your own entry with the name `ploten` is replaced only after you say yes |
 | Ploten's guides, as skills | Asks first | Asks first |
 | A permission rule, so that Claude uses the two tools without asking each time, and a note in your `CLAUDE.md` | No | Asks first |
 
@@ -78,8 +80,9 @@ Ploten gets the same environment variables as this start file, as each program d
 - **One Power BI setting.** Ploten reaches Power BI Desktop through a local debugging port. The install turns it on only after you say yes. The port listens only on this PC, and any program on this PC can use it while Power BI Desktop is open. The uninstall puts the setting back when it is only yours. When you clicked Yes at Windows' question in the install, or an administrator typed the install's line, it stays on for every user of the PC, and the uninstall prints the line that removes it. A setting that your IT team made stays too.
 - **In your report folder.** A `.ploten` folder with notes on the report's pages and fields, logs of Ploten's changes, and up to 10 copies of the report's saved files, for recovery. A copy holds the report's pages and visuals, with the filter values in them, and not the data model. When the folder uses git, Ploten also adds its lines to `.gitignore`. The uninstall leaves this folder; you can delete it. When you ask Ploten to load your brand file, it saves the file there too, as `brand.json`.
 - **What Claude sees.** Names, formulas and data from your report, file paths on your PC, and pictures of the page. Claude Code sends them to Anthropic under Anthropic's terms.
+- **Internet addresses.** This plugin's file `plugin.json` names one: `pass.ploten.dev`, for the licence check. It is the only internet address that Ploten itself connects to while it runs. Microsoft's modeling engine and Power BI Desktop are Microsoft's programs. Microsoft decides which addresses they use, so they are not in that list.
 
-More on the files, programs and addresses: the [notes for IT](https://ploten.dev/it-note).
+More on the files, programs and addresses, also those that the installer uses: the [notes for IT](https://ploten.dev/it-note).
 
 ## Help and privacy
 
