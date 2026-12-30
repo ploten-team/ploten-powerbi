@@ -2,6 +2,7 @@
 // Each cell starts the launcher as a child with a made-up home folder, so no cell reads this computer's own
 // Ploten folder or Claude Code settings.
 
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -375,12 +376,11 @@ test("15b. each line that stands for a missing Ploten says first what Ploten doe
   for (const [system, text] of Object.entries(LINES)) assert.ok(text.startsWith("Ploten edits the report that is open in Power BI Desktop. "), system);
 });
 
-test("16. claude-directory: the logo is a PNG with no transparent part, so its own background shows on a light and on a dark page", () => {
-  const png = readFileSync(path.join(pluginFolder, ".claude-plugin", "icon.png"));
-  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
-  // Byte 25 of a PNG is its colour type: 2 = colours with no alpha channel.
-  assert.equal(png[25], 2);
-  assert.equal(png.includes("tRNS"), false);
+test("16. claude-directory: the icon is the one of the live version, byte for byte, and no other image or font is there: Anthropic's directory refuses an update that changes one", () => {
+  const icon = path.join(".claude-plugin", "icon.png");
+  const images = readdirSync(pluginFolder, { recursive: true }).map(String).filter((name) => /\.(png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf)$/i.test(name));
+  assert.deepEqual(images, [icon]);
+  assert.equal(createHash("sha256").update(readFileSync(path.join(pluginFolder, icon))).digest("hex"), "8496a48f2d851407317234b66411a7a2b054b292b0f5414052a19e2c15697211");
 });
 
 test("17. docs: the page on the start file quotes the line that it really answers", () => {

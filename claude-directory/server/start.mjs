@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 const SERVER_NAME = "ploten";
 const GUIDE = "The install guide is https://ploten.dev/docs/install.";
 const NOT_ON_WINDOWS = {

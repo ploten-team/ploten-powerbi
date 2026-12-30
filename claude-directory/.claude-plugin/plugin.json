@@ -1,6 +1,6 @@
 {
   "name": "ploten",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Work alongside Claude Code in the Power BI report you have open. Ask for a page or a chart and Ploten adds it in Power BI Desktop. Drag things where you want them, then ask Claude to carry on. It sees your changes, saved or not.",
   "author": {
     "name": "Ploten",
