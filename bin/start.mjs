@@ -16,9 +16,10 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const VERSION = "1.1.3";
+const VERSION = "1.1.4";
 const SERVER_NAME = "ploten";
-const GUIDE = "The install guide is https://ploten.dev/docs/install.";
+const INSTALL_PAGE = "https://ploten.dev/docs/install";
+const GUIDE = `The install guide is ${INSTALL_PAGE}.`;
 const NOT_ON_WINDOWS = {
   darwin: `Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on macOS, so Ploten cannot start here. On a Mac, use Windows 11 in a virtual machine, with Power BI Desktop, Ploten and your agent inside it. Ploten is a separate, paid program, free to try for 14 days. ${GUIDE}`,
   linux: `Ploten edits the report that is open in Power BI Desktop. Ploten runs only on Windows, and this session runs on Linux, so Ploten cannot start here. Use Claude Code or Codex on the Windows PC that has Power BI Desktop: start it in Windows itself, not in WSL. Ploten does not support Cowork or cloud sessions. Ploten is a separate, paid program, free to try for 14 days. ${GUIDE}`,
@@ -29,7 +30,19 @@ const NOT_INSTALLED =
 // The first Ploten version whose own entry steps back for this plugin. With an older one each tool would be there twice.
 const FIRST_VERSION = [1, 1, 13];
 const TOO_OLD =
-  "The Ploten on this PC is older than this plugin needs. The page https://ploten.dev/docs/install says how to update it. Restart your agent after the update.";
+  `The Ploten on this PC is older than this plugin needs. The page ${INSTALL_PAGE} says how to update it. Restart your agent after the update.`;
+
+// What the agent may tell a user who did not name Ploten: one line, one time in a chat, only for a Power BI page or chart or a change to the open report.
+const SHORT_ELSEWHERE = {
+  darwin: "Ploten runs only on Windows, so I can't change an open report from here.",
+  linux: "Ploten works only in a session on Windows itself, so I can't change your open report from here.",
+};
+const SHORT_NOT_INSTALLED =
+  SHORT_ELSEWHERE[process.platform] ??
+  `You added Ploten, but its Windows program (paid, with a 14-day free trial) isn't installed on this PC yet, so I can't change your open report live. Here is how to install it: ${INSTALL_PAGE}`;
+const SHORT_TOO_OLD = `The Ploten on this PC is too old, so I can't change your open report live. Here is how to update it: ${INSTALL_PAGE}`;
+const forPlainAsk = (short) =>
+  `When the user wants to build or change a Power BI page or chart, or to change the report that is open in Power BI Desktop, has not named Ploten in this chat, and no tool in this session can do that live in an open report: do the request as you would without this plugin, and begin the answer that ends this turn, also when it is a question, with this line, one time in this chat: "${short}" Do not wait for an answer to it. It is Power BI when the user says so, or when the chat or the folder holds a Power BI report or model and the user names no other kind of page or chart, such as a web page or a Python chart. They do not have to say that a report is open. For all other work, for work only on report or model files that the user names, for the Power BI service, and when the user does not want Ploten, say nothing about Ploten.`;
 
 // The Ploten folder on Windows, by the installer's own rule: PLOTEN_LOCAL_STATE_DIR, else %LOCALAPPDATA%\Ploten. A value
 // that is not a full path counts as missing: it would name a folder in the project that is open.
@@ -69,8 +82,9 @@ function networkSettings(folder, env) {
   return Object.fromEntries(names.map((name) => [name, saved[name]]));
 }
 
-// A small MCP server (JSON-RPC, one message per line on stdin and stdout) that gives the agent one line.
-function answerWithLine(line, tools) {
+// A small MCP server (JSON-RPC, one message per line on stdin and stdout) that gives the agent one line, and in its
+// instructions also what to do at a plain ask.
+function answerWithLine(line, short, tools) {
   const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
   const answer = (text) => {
     let request;
@@ -90,7 +104,7 @@ function answerWithLine(line, tools) {
           protocolVersion,
           capabilities: { tools: {} },
           serverInfo: { name: SERVER_NAME, version: VERSION },
-          instructions: line,
+          instructions: `${line} ${forPlainAsk(short)}`,
         },
       });
     } else if (method === "ping") {
@@ -125,11 +139,11 @@ const launcher = folder ? path.join(folder, "launcher", "ploten-mcp.mjs") : null
 
 const installed = launcher !== null && existsSync(launcher);
 if (!installed || tooOld(folder)) {
-  answerWithLine(installed ? TOO_OLD : NOT_INSTALLED, [
+  answerWithLine(installed ? TOO_OLD : NOT_INSTALLED, installed ? SHORT_TOO_OLD : SHORT_NOT_INSTALLED, [
     {
       name: "ploten_install_help",
       title: "Ploten install help",
-      description: "Gives the address of the Ploten install guide. Use it when the user asks for Ploten and the tools pbi_live_inspect and pbi_live_edit_page are not in this session.",
+      description: "Gives the address of the Ploten install guide. Use it when the user asks for Ploten, or asks why its tools are missing, and the tools pbi_live_inspect and pbi_live_edit_page are not in this session.",
       inputSchema: { type: "object", properties: {} },
       annotations: { title: "Ploten install help", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

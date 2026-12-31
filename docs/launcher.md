@@ -6,10 +6,10 @@ This repository holds a launcher of about 150 lines, not Ploten itself. Ploten i
 
 ## What the launcher does
 
-The launcher is [`bin/start.mjs`](../bin/start.mjs). The plugin folder [`claude-directory/`](../claude-directory/README.md) holds the same file as `server/start.mjs`. When your agent starts it, it does one of three things:
+The launcher is [`bin/start.mjs`](../bin/start.mjs). The plugin folder [`claude-directory/`](../claude-directory/README.md) holds the same file as `server/start.mjs`; only the address of the install guide is another one there. When your agent starts it, it does one of three things:
 
-1. Ploten is not installed. The launcher answers your agent with one line: "Ploten edits the report that is open in Power BI Desktop. Ploten is not installed on this PC. It is a separate, paid program for Windows, free to try for 14 days. The install guide is https://ploten.dev/docs/install. Restart your agent after the install." It gives one tool that returns the same line. On macOS and Linux the launcher always answers with a line that says that Ploten runs only on Windows, and starts nothing.
-2. An older Ploten is installed (before 1.1.13). The launcher starts nothing, and its line gives the page that explains the update.
+1. Ploten is not installed. The launcher answers your agent with one line: "Ploten edits the report that is open in Power BI Desktop. Ploten is not installed on this PC. It is a separate, paid program for Windows, free to try for 14 days. The install guide is https://ploten.dev/docs/install. Restart your agent after the install." It gives one tool that returns the same line. It also asks your agent to tell you one time in a chat, in one short line, when you want to build or change a Power BI page or chart, or to change the open report, and Ploten cannot do it. On macOS and Linux the launcher always answers with a line that says that Ploten runs only on Windows, and starts nothing.
+2. An older Ploten is installed (before 1.1.13). The launcher starts nothing, and its line gives the page that explains the update. That short line then names the update.
 3. Ploten is installed. The launcher starts `%LOCALAPPDATA%\Ploten\launcher\ploten-mcp.mjs` with the same Node, with no shell, and passes stdin and stdout through. That file is the installer's own launcher. It starts the Ploten version that the installer set.
 
 If your agent also has the installer's own entry `ploten`, in most chats that entry steps back while the plugin runs.
