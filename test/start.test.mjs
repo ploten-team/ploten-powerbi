@@ -394,3 +394,11 @@ test("18. claude-directory: plugin.json names the one internet address of Ploten
   for (const host of hosts) assert.ok(line.includes(`\`${host}\``), host);
   assert.match(line, /Microsoft's modeling engine and Power BI Desktop/u);
 });
+
+test("19. claude-directory: people read Ploten for Power BI, and every program still finds the plugin by the name ploten", () => {
+  const plugin = JSON.parse(readText(".claude-plugin/plugin.json"));
+  assert.equal(plugin.displayName, "Ploten for Power BI");
+  // The installer looks for ploten@..., and the permission names hold plugin_ploten_ploten: a change of one of these two gives a user both sets of tools.
+  assert.equal(plugin.name, "ploten");
+  assert.deepEqual(Object.keys(JSON.parse(readText(".mcp.json")).mcpServers), ["ploten"]);
+});
