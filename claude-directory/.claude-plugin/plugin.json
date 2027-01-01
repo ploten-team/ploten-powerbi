@@ -1,8 +1,8 @@
 {
   "name": "ploten",
   "displayName": "Ploten for Power BI",
-  "version": "1.1.4",
-  "description": "Build Power BI dashboards with Claude. Ask for a page or a chart, and Ploten adds it to the report you have open in Power BI Desktop. There's no reload, and your unsaved work stays. Work alongside Claude: drag things where you want them, then ask it to carry on from there.",
+  "version": "1.1.5",
+  "description": "Build Power BI dashboards with Ploten, a Power BI MCP server for reports. Ask for a page or a chart, and it's added to the report you have open in Power BI Desktop. There's no reload, and your unsaved work stays. Work alongside Claude: drag things where you want them, then ask it to carry on from there.",
   "author": {
     "name": "Ploten",
     "email": "hello@ploten.dev",
